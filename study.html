@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学習 - 東高３年 英単語やったんぞ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">英単語やったんぞ</div>
+    <nav>
+      <a href="index.html">ホーム</a>
+      <a href="study.html" class="active">学習</a>
+      <a href="ranking.html">ランキング</a>
+      <a href="avatar.html">アバター</a>
+      <a href="tamakocchi.html">たまこっち</a>
+      <a href="stats.html">統計</a>
+      <a href="avatar.html" class="chip-display" id="chip-balance">
+        <span class="chip-icon">M</span><span id="chip-amount">0</span>
+      </a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- 範囲名と進捗 -->
+    <div class="flex-between mb-4">
+      <span class="text-sm" id="range-label" style="font-weight:700;color:var(--primary)"></span>
+      <span class="text-xs text-muted" id="mode-label"></span>
+    </div>
+
+    <!-- セッション情報 -->
+    <div class="session-stats" id="session-stats">
+      <div class="text-center"><div class="stat-value" id="stat-correct">0</div><div class="text-sm text-muted">正解</div></div>
+      <div class="text-center"><div class="stat-value" id="stat-wrong">0</div><div class="text-sm text-muted">不正解</div></div>
+      <div class="text-center"><div class="stat-value" id="stat-accuracy">-</div><div class="text-sm text-muted">正答率</div></div>
+      <div class="text-center"><div class="stat-value" id="stat-remaining">0</div><div class="text-sm text-muted">残り</div></div>
+    </div>
+
+    <div class="progress-bar-container mb-8">
+      <div class="progress-bar green" id="progress-bar" style="width:0%"></div>
+    </div>
+
+    <!-- 初回ガイド（1問目だけ表示） -->
+    <div class="help-bubble" id="first-time-guide"></div>
+
+    <!-- クイズカード -->
+    <div class="card" id="quiz-card">
+      <div class="quiz-question">
+        <div class="quiz-word-number" id="word-number">No.1</div>
+        <div id="question-label" class="text-xs text-muted mb-4"></div>
+        <div id="question-text" class="quiz-word"></div>
+      </div>
+
+      <div id="answer-label" class="text-xs text-muted text-center mb-4"></div>
+      <div class="answer-grid" id="answer-grid"></div>
+
+      <!-- スペル入力エリア（spellingモード時のみ表示） -->
+      <div id="spelling-area" class="spelling-area hidden">
+        <div class="spelling-display focused" id="spelling-display"><span class="spelling-cursor"></span></div>
+        <div class="spelling-submit-row">
+          <button class="btn btn-primary" id="spelling-submit-btn" type="button">決定</button>
+        </div>
+        <div class="custom-keyboard" id="custom-keyboard">
+          <div class="kb-row">
+            <button class="kb-key" data-key="q">q</button>
+            <button class="kb-key" data-key="w">w</button>
+            <button class="kb-key" data-key="e">e</button>
+            <button class="kb-key" data-key="r">r</button>
+            <button class="kb-key" data-key="t">t</button>
+            <button class="kb-key" data-key="y">y</button>
+            <button class="kb-key" data-key="u">u</button>
+            <button class="kb-key" data-key="i">i</button>
+            <button class="kb-key" data-key="o">o</button>
+            <button class="kb-key" data-key="p">p</button>
+          </div>
+          <div class="kb-row">
+            <button class="kb-key" data-key="a">a</button>
+            <button class="kb-key" data-key="s">s</button>
+            <button class="kb-key" data-key="d">d</button>
+            <button class="kb-key" data-key="f">f</button>
+            <button class="kb-key" data-key="g">g</button>
+            <button class="kb-key" data-key="h">h</button>
+            <button class="kb-key" data-key="j">j</button>
+            <button class="kb-key" data-key="k">k</button>
+            <button class="kb-key" data-key="l">l</button>
+          </div>
+          <div class="kb-row">
+            <button class="kb-key wide" data-key="shift">ABC</button>
+            <button class="kb-key" data-key="z">z</button>
+            <button class="kb-key" data-key="x">x</button>
+            <button class="kb-key" data-key="c">c</button>
+            <button class="kb-key" data-key="v">v</button>
+            <button class="kb-key" data-key="b">b</button>
+            <button class="kb-key" data-key="n">n</button>
+            <button class="kb-key" data-key="m">m</button>
+            <button class="kb-key wide" data-key="backspace">←</button>
+          </div>
+          <div class="kb-row">
+            <button class="kb-key space-key" data-key=" ">スペース</button>
+            <button class="kb-key" data-key="-">-</button>
+            <button class="kb-key enter-key" id="kb-enter" data-key="enter">決定</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="feedback-area" class="hidden">
+        <div class="feedback" id="feedback-msg"></div>
+
+        <!-- 正解表示エリア -->
+        <div class="text-center mt-8" id="correct-pair" style="font-size:0.95rem"></div>
+
+        <div class="text-center text-sm text-muted mt-4" id="card-info"></div>
+
+        <div class="grade-buttons" id="grade-buttons">
+          <button class="grade-btn again" data-grade="1">
+            <span class="grade-label">もう一回</span>
+            <span class="grade-interval" id="interval-1"></span>
+          </button>
+          <button class="grade-btn hard" data-grade="2">
+            <span class="grade-label">難しい</span>
+            <span class="grade-interval" id="interval-2"></span>
+          </button>
+          <button class="grade-btn good" data-grade="3">
+            <span class="grade-label">正解</span>
+            <span class="grade-interval" id="interval-3"></span>
+          </button>
+          <button class="grade-btn easy" data-grade="4">
+            <span class="grade-label">簡単</span>
+            <span class="grade-interval" id="interval-4"></span>
+          </button>
+        </div>
+        <div class="text-xs text-muted text-center mt-4" id="grade-hint"></div>
+
+        <!-- 評価ボタンの説明 -->
+        <div class="help-bubble mt-8" id="grade-guide">
+          <strong>下のボタンで「自分の手ごたえ」を評価してね！</strong><br>
+          ボタンの下の時間は「次にこの単語が出題されるまでの間隔」だよ。<br>
+          正解しても「難しかった」と思ったら「難しい」を押してOK！
+        </div>
+      </div>
+    </div>
+
+    <!-- セッション完了 -->
+    <div class="card hidden" id="session-complete">
+      <div class="session-complete">
+        <h2>お疲れさま！学習完了！</h2>
+        <div class="big-score" id="final-accuracy">0%</div>
+        <p class="text-muted mt-8">正答率</p>
+        <div class="summary-grid mt-16">
+          <div class="summary-item"><div class="num" id="final-correct">0</div><div class="label">正解</div></div>
+          <div class="summary-item"><div class="num" id="final-wrong">0</div><div class="label">不正解</div></div>
+          <div class="summary-item"><div class="num" id="final-total">0</div><div class="label">合計</div></div>
+        </div>
+        <div class="chip-reward-summary" id="session-rewards" style="display:none">
+          <div class="chip-reward-title">獲得マコチップ</div>
+          <div id="reward-list"></div>
+          <div class="chip-reward-total">合計: <span id="reward-total">0</span> Ⓜ</div>
+        </div>
+        <!-- たまこっち情報（たまこっち経由時のみ表示） -->
+        <div class="tc-study-report" id="tc-study-report" style="display:none">
+          <div class="tc-study-report-inner">
+            <div class="tc-study-report-pet" id="tc-report-pet"></div>
+            <div class="tc-study-report-body">
+              <div class="tc-study-report-name" id="tc-report-name"></div>
+              <div class="tc-study-report-changes" id="tc-report-changes"></div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:8px">
+            <a href="tamakocchi.html" class="btn btn-outline" style="font-size:0.85rem">たまこっちを見に行く →</a>
+          </div>
+        </div>
+        <div class="help-bubble success mt-16">
+          この調子で毎日続けよう！明日また復習すべき単語が出てくるから、アプリを開いて学習してね。統計ページで自分の成長を確認できるよ！
+        </div>
+        <div class="mt-16">
+          <a href="index.html" class="btn btn-primary">ホームへ戻る</a>
+          <button class="btn btn-accent" id="study-again-btn" style="margin-left:8px">もう一度</button>
+          <a href="stats.html" class="btn btn-outline" style="margin-left:8px">統計を見る</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 範囲未選択 -->
+    <div class="card hidden" id="no-range-msg">
+      <div class="empty-state">
+        <div class="empty-icon">📚</div>
+        <p>学習範囲が選択されていません。</p>
+        <p class="text-sm text-muted mt-8">ホーム画面で範囲を登録して「学習する」ボタンを押してね！</p>
+        <a href="index.html" class="btn btn-primary mt-16">ホームで範囲を設定する</a>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- 評価ボタン説明ポップアップ -->
+  <div class="popup-overlay" id="grade-popup">
+    <div class="popup">
+      <h2>評価ボタンの意味</h2>
+      <p>答えを選んだ後、<strong>自分の手ごたえ</strong>で評価してください。この評価をもとに、次にいつ出題するかをAIが計算します。</p>
+      <ul>
+        <li><strong style="color:var(--danger)">もう一回</strong>：全然わからなかった → すぐにもう一度出題される</li>
+        <li><strong style="color:var(--warning)">難しい</strong>：かなり迷った、ギリギリ → 短い間隔で再出題</li>
+        <li><strong style="color:var(--success)">正解</strong>：ちゃんと覚えていた → 適切な間隔で再出題</li>
+        <li><strong style="color:var(--info)">簡単</strong>：余裕で思い出せた → 長い間隔で再出題</li>
+      </ul>
+      <p><strong>ポイント：</strong>正解しても「難しかった」と感じたら「難しい」を選んでOK！正直に評価するほど効率よく覚えられるよ。</p>
+      <button class="close-popup" onclick="this.closest('.popup-overlay').classList.remove('show')">OK！</button>
+    </div>
+  </div>
+
+  <script src="js/words.js"></script>
+  <script src="js/fsrs.js"></script>
+  <script src="js/makochip.js"></script>
+  <script src="js/tamakocchi.js"></script>
+  <script src="js/tamakocchi-chars.js"></script>
+  <script src="js/sync.js"></script>
+  <script>
+  (function() {
+    'use strict';
+    const CARD_DATA_KEY = 'cardData';
+    const RANGES_KEY = 'savedRanges';
+    const REVIEW_HISTORY_KEY = 'reviewHistory';
+    const STUDY_COUNT_KEY = 'studySessionCount';
+
+    const params = new URLSearchParams(window.location.search);
+    const rangeId = params.get('rangeId');
+    const isFromTamakocchi = params.get('from') === 'tamakocchi';
+    const mode = params.get('mode') || 'jp2en';
+
+    // たまこっち経由時: 開始前のステータスを保存
+    var tcStateBefore = null;
+    if (isFromTamakocchi && window.Tamakocchi) {
+      var _ts = Tamakocchi.getState();
+      tcStateBefore = { hunger: _ts.hunger, happiness: _ts.happiness, discipline: _ts.discipline, charId: _ts.charId, stage: _ts.stage };
+    }
+    const choiceCount = parseInt(params.get('choices')) || 4;
+    const targetRetention = parseFloat(params.get('retention')) || 0.85;
+
+    const ranges = JSON.parse(localStorage.getItem(RANGES_KEY) || '[]');
+    const range = ranges.find(r => r.id === rangeId);
+
+    if (!range) {
+      document.getElementById('quiz-card').classList.add('hidden');
+      document.getElementById('session-stats').classList.add('hidden');
+      document.getElementById('no-range-msg').classList.remove('hidden');
+      document.querySelector('.progress-bar-container').classList.add('hidden');
+      var fl = document.getElementById('first-time-guide'); if (fl) fl.classList.add('hidden');
+      return;
+    }
+
+    // Mode labels
+    document.getElementById('range-label').textContent = range.name + '（No.' + range.start + '〜' + range.end + '）';
+    const modeLabels = { jp2en: '日本語→英語', en2jp: '英語→日本語', spelling: 'スペル入力' };
+    document.getElementById('mode-label').textContent = modeLabels[mode] || mode;
+    if (mode === 'spelling') {
+      document.getElementById('question-label').textContent = 'この日本語の意味の英単語のスペルを入力しよう！';
+      document.getElementById('answer-label').textContent = '下のキーボードで英単語を入力してね';
+    } else {
+      document.getElementById('question-label').style.display = 'none';
+      document.getElementById('answer-label').style.display = 'none';
+    }
+
+    const rangeWords = window.WORDS.filter(w => w.no >= range.start && w.no <= range.end);
+    if (rangeWords.length === 0) return;
+
+    function loadCardData() { return JSON.parse(localStorage.getItem(CARD_DATA_KEY) || '{}'); }
+    function saveCardData(data) { localStorage.setItem(CARD_DATA_KEY, JSON.stringify(data)); }
+
+    const fsrs = window.FSRS;
+    const now = new Date();
+    let cardData = loadCardData();
+
+    // Session count (for showing/hiding guides)
+    let sessionCount = parseInt(localStorage.getItem(STUDY_COUNT_KEY) || '0');
+
+    function buildQueue() {
+      const dueCards = [], newCards = [];
+      rangeWords.forEach(w => {
+        const card = cardData[w.no];
+        if (!card || card.state === 'new') { newCards.push(w.no); }
+        else {
+          const r = fsrs.getRecallProbability(card, now);
+          if (r <= targetRetention || card.state === 'learning') {
+            dueCards.push({ no: w.no, r: r, state: card.state });
+          }
+        }
+      });
+      dueCards.sort((a, b) => {
+        if (a.state === 'learning' && b.state !== 'learning') return -1;
+        if (b.state === 'learning' && a.state !== 'learning') return 1;
+        return a.r - b.r;
+      });
+      const queue = dueCards.map(d => d.no);
+      const newLimit = Math.min(20, newCards.length);
+      for (let i = 0; i < newLimit; i++) queue.push(newCards[i]);
+      return queue;
+    }
+
+    let queue = buildQueue();
+    let currentIdx = 0, sessionCorrect = 0, sessionWrong = 0;
+    let currentWord = null, correctAnswer = null, answered = false;
+
+    const isSpelling = (mode === 'spelling');
+    const quizCard = document.getElementById('quiz-card');
+    const questionText = document.getElementById('question-text');
+    const wordNumber = document.getElementById('word-number');
+    const answerGrid = document.getElementById('answer-grid');
+    const spellingArea = document.getElementById('spelling-area');
+    const spellingDisplay = document.getElementById('spelling-display');
+    const spellingSubmitBtn = document.getElementById('spelling-submit-btn');
+    const feedbackArea = document.getElementById('feedback-area');
+    const feedbackMsg = document.getElementById('feedback-msg');
+    const cardInfo = document.getElementById('card-info');
+    const gradeButtons = document.getElementById('grade-buttons');
+    const progressBar = document.getElementById('progress-bar');
+    const sessionComplete = document.getElementById('session-complete');
+    const firstTimeGuide = document.getElementById('first-time-guide');
+    const gradeGuide = document.getElementById('grade-guide');
+
+    // Set first-time guide text based on mode
+    if (isSpelling) {
+      firstTimeGuide.innerHTML = '日本語の意味を見て、英単語のスペルを<strong>下の専用キーボード</strong>で入力しよう！予測変換は出ないから、自分の力で正確に入力してね。「決定」ボタンで回答！';
+    } else {
+      firstTimeGuide.textContent = '';
+    }
+
+    // Show/hide spelling vs choice UI
+    if (isSpelling) {
+      answerGrid.classList.add('hidden');
+      document.getElementById('answer-label').classList.add('hidden');
+      spellingArea.classList.remove('hidden');
+    }
+
+    // Show guides only for first few sessions
+    if (sessionCount >= 3) {
+      firstTimeGuide.style.display = 'none';
+      gradeGuide.style.display = 'none';
+    }
+
+    // --- Custom keyboard logic ---
+    let spellingInput = '';
+    let shiftActive = false;
+    let spellingLocked = false;
+
+    function updateSpellingDisplay() {
+      const text = spellingInput;
+      spellingDisplay.innerHTML = (text ? '<span>' + escapeHtml(text) + '</span>' : '') +
+        (spellingLocked ? '' : '<span class="spelling-cursor"></span>');
+    }
+
+    function escapeHtml(t) {
+      var d = document.createElement('div');
+      d.appendChild(document.createTextNode(t));
+      return d.innerHTML;
+    }
+
+    function handleKeyboardKey(key) {
+      if (spellingLocked || answered) return;
+      if (key === 'backspace') {
+        spellingInput = spellingInput.slice(0, -1);
+      } else if (key === 'shift') {
+        shiftActive = !shiftActive;
+        updateShiftDisplay();
+        return;
+      } else if (key === 'enter') {
+        submitSpelling();
+        return;
+      } else {
+        var ch = shiftActive ? key.toUpperCase() : key;
+        spellingInput += ch;
+        if (shiftActive) { shiftActive = false; updateShiftDisplay(); }
+      }
+      updateSpellingDisplay();
+    }
+
+    function updateShiftDisplay() {
+      var shiftBtn = document.querySelector('.kb-key[data-key="shift"]');
+      if (shiftBtn) {
+        shiftBtn.style.background = shiftActive ? 'var(--primary)' : '';
+        shiftBtn.style.color = shiftActive ? '#fff' : '';
+      }
+      document.querySelectorAll('.kb-key').forEach(function(k) {
+        var key = k.dataset.key;
+        if (key && key.length === 1 && key.match(/[a-z]/)) {
+          k.textContent = shiftActive ? key.toUpperCase() : key;
+        }
+      });
+    }
+
+    // Attach keyboard events
+    document.querySelectorAll('#custom-keyboard .kb-key').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        handleKeyboardKey(this.dataset.key);
+      });
+    });
+    spellingSubmitBtn.addEventListener('click', function() { submitSpelling(); });
+
+    // Block native keyboard on the display area
+    spellingDisplay.addEventListener('focus', function(e) { e.preventDefault(); });
+
+    // Allow physical keyboard input for PC users (route through custom keyboard)
+    if (isSpelling) {
+      document.addEventListener('keydown', function(e) {
+        if (spellingLocked || answered) return;
+        if (e.key === 'Backspace') { e.preventDefault(); handleKeyboardKey('backspace'); }
+        else if (e.key === 'Enter') { e.preventDefault(); handleKeyboardKey('enter'); }
+        else if (e.key === ' ') { e.preventDefault(); handleKeyboardKey(' '); }
+        else if (e.key === '-') { e.preventDefault(); handleKeyboardKey('-'); }
+        else if (e.key.length === 1 && e.key.match(/[a-zA-Z]/)) {
+          e.preventDefault();
+          spellingInput += e.key.toLowerCase();
+          updateSpellingDisplay();
+        }
+      });
+    }
+
+    function submitSpelling() {
+      if (spellingLocked || answered || !spellingInput.trim()) return;
+      spellingLocked = true;
+      var userAnswer = spellingInput.trim().toLowerCase();
+      var correctEn = correctAnswer.en.toLowerCase();
+      var isCorrect = (userAnswer === correctEn);
+      handleSpellingResult(isCorrect);
+    }
+
+    function updateStats() {
+      document.getElementById('stat-correct').textContent = sessionCorrect;
+      document.getElementById('stat-wrong').textContent = sessionWrong;
+      const total = sessionCorrect + sessionWrong;
+      document.getElementById('stat-accuracy').textContent = total > 0 ? Math.round(sessionCorrect / total * 100) + '%' : '-';
+      document.getElementById('stat-remaining').textContent = Math.max(0, queue.length - currentIdx);
+      progressBar.style.width = (queue.length > 0 ? (currentIdx / queue.length * 100) : 0) + '%';
+    }
+
+    function getWord(no) { return window.WORDS.find(w => w.no === no); }
+
+    function generateChoices(correctWord) {
+      const choices = [correctWord];
+      let pool = rangeWords.filter(w => w.no !== correctWord.no);
+      if (pool.length < choiceCount - 1) pool = window.WORDS.filter(w => w.no !== correctWord.no);
+      while (choices.length < choiceCount && pool.length > 0) {
+        const idx = Math.floor(Math.random() * pool.length);
+        const picked = pool.splice(idx, 1)[0];
+        if (!choices.find(c => c.no === picked.no)) choices.push(picked);
+      }
+      for (let i = choices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [choices[i], choices[j]] = [choices[j], choices[i]];
+      }
+      return choices;
+    }
+
+    function showQuestion() {
+      if (currentIdx >= queue.length) { showComplete(); return; }
+
+      // Hide first-time guide after first question
+      if (currentIdx > 0 && firstTimeGuide) firstTimeGuide.style.display = 'none';
+
+      answered = false;
+      feedbackArea.classList.add('hidden');
+      const wordNo = queue[currentIdx];
+      currentWord = getWord(wordNo);
+      correctAnswer = currentWord;
+
+      wordNumber.textContent = 'No.' + currentWord.no;
+
+      if (isSpelling) {
+        // Spelling mode: show Japanese, type English
+        questionText.className = 'quiz-meaning';
+        questionText.textContent = currentWord.ja;
+        // Reset spelling input
+        spellingInput = '';
+        spellingLocked = false;
+        shiftActive = false;
+        updateShiftDisplay();
+        updateSpellingDisplay();
+        spellingDisplay.classList.add('focused');
+      } else if (mode === 'jp2en') {
+        questionText.className = 'quiz-meaning';
+        questionText.textContent = currentWord.ja;
+      } else {
+        questionText.className = 'quiz-word';
+        questionText.textContent = currentWord.en;
+      }
+
+      if (!isSpelling) {
+        const choices = generateChoices(currentWord);
+        answerGrid.innerHTML = '';
+        choices.forEach(c => {
+          const btn = document.createElement('button');
+          btn.className = 'answer-btn';
+          btn.textContent = mode === 'jp2en' ? c.en : c.ja;
+          btn.dataset.no = c.no;
+          btn.addEventListener('click', () => handleAnswer(btn, c));
+          answerGrid.appendChild(btn);
+        });
+      }
+      updateStats();
+    }
+
+    function handleSpellingResult(isCorrect) {
+      answered = true;
+      spellingDisplay.classList.remove('focused');
+      updateSpellingDisplay();
+
+      if (isCorrect) {
+        spellingDisplay.style.borderColor = 'var(--success)';
+        spellingDisplay.style.background = '#e8f5e9';
+        feedbackMsg.className = 'feedback correct-fb';
+        feedbackMsg.textContent = '正解！スペル完璧！';
+        sessionCorrect++;
+      } else {
+        spellingDisplay.style.borderColor = 'var(--danger)';
+        spellingDisplay.style.background = '#ffebee';
+        feedbackMsg.className = 'feedback wrong-fb';
+        feedbackMsg.textContent = '不正解… 正しいスペルは「' + correctAnswer.en + '」';
+        sessionWrong++;
+      }
+
+      // Show correct pair
+      document.getElementById('correct-pair').innerHTML =
+        '<strong>' + correctAnswer.en + '</strong> ＝ ' + correctAnswer.ja;
+
+      // Card info
+      const card = cardData[currentWord.no];
+      if (card && card.state !== 'new') {
+        const r = fsrs.getRecallProbability(card, now);
+        cardInfo.textContent = '記憶率: ' + (r * 100).toFixed(0) + '% | 安定性: ' + card.S.toFixed(1) + '日';
+      } else {
+        cardInfo.textContent = 'はじめて学習する単語です';
+      }
+
+      // Grade intervals
+      const tempCard = card || fsrs.getInitialCard();
+      for (let g = 1; g <= 4; g++) {
+        const sim = fsrs.reviewCard({...tempCard}, g, now);
+        const d = sim.scheduledDays;
+        document.getElementById('interval-' + g).textContent =
+          d < 1 ? 'すぐ' : d < 1.5 ? '1日後' : Math.round(d) + '日後';
+      }
+
+      // Recommend
+      gradeButtons.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('recommended'));
+      if (!isCorrect) {
+        gradeButtons.querySelector('[data-grade="1"]').classList.add('recommended');
+        document.getElementById('grade-hint').textContent = 'スペルが違ったので「もう一回」がおすすめ → すぐにもう一度出題されるよ';
+      } else {
+        gradeButtons.querySelector('[data-grade="3"]').classList.add('recommended');
+        document.getElementById('grade-hint').textContent = 'スペル完璧！「正解」を選ぼう。余裕なら「簡単」でもOK';
+      }
+
+      feedbackArea.classList.remove('hidden');
+      updateStats();
+    }
+
+    function handleAnswer(btn, chosen) {
+      if (answered) return;
+      answered = true;
+
+      const isCorrect = chosen.no === correctAnswer.no;
+      answerGrid.querySelectorAll('.answer-btn').forEach(b => {
+        b.classList.add('disabled');
+        var wordNo = parseInt(b.dataset.no);
+        if (wordNo === correctAnswer.no) b.classList.add('correct');
+        var word = getWord(wordNo);
+        if (word) {
+          b.innerHTML = '<span class="ans-en">' + escapeHtml(word.en) + '</span>' +
+                        '<span class="ans-ja">' + escapeHtml(word.ja) + '</span>';
+        }
+      });
+
+      if (isCorrect) {
+        btn.classList.add('correct');
+        feedbackMsg.className = 'feedback correct-fb';
+        feedbackMsg.textContent = '正解！';
+        sessionCorrect++;
+      } else {
+        btn.classList.add('wrong');
+        feedbackMsg.className = 'feedback wrong-fb';
+        feedbackMsg.textContent = '不正解…';
+        sessionWrong++;
+      }
+
+      document.getElementById('correct-pair').innerHTML = '';
+
+      // Card info
+      const card = cardData[currentWord.no];
+      if (card && card.state !== 'new') {
+        const r = fsrs.getRecallProbability(card, now);
+        cardInfo.textContent = '記憶率: ' + (r * 100).toFixed(0) + '% | 安定性: ' + card.S.toFixed(1) + '日';
+      } else {
+        cardInfo.textContent = 'はじめて学習する単語です';
+      }
+
+      // Grade intervals
+      const tempCard = card || fsrs.getInitialCard();
+      for (let g = 1; g <= 4; g++) {
+        const sim = fsrs.reviewCard({...tempCard}, g, now);
+        const d = sim.scheduledDays;
+        document.getElementById('interval-' + g).textContent =
+          d < 1 ? 'すぐ' : d < 1.5 ? '1日後' : Math.round(d) + '日後';
+      }
+
+      // Recommend
+      gradeButtons.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('recommended'));
+      if (!isCorrect) {
+        gradeButtons.querySelector('[data-grade="1"]').classList.add('recommended');
+        document.getElementById('grade-hint').textContent = '間違えたので「もう一回」がおすすめ → すぐにもう一度出題されるよ';
+      } else {
+        gradeButtons.querySelector('[data-grade="3"]').classList.add('recommended');
+        document.getElementById('grade-hint').textContent = '覚えていたなら「正解」、余裕なら「簡単」を選ぼう';
+      }
+
+      feedbackArea.classList.remove('hidden');
+      updateStats();
+    }
+
+    gradeButtons.querySelectorAll('.grade-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const grade = parseInt(btn.dataset.grade);
+        const card = cardData[currentWord.no] || fsrs.getInitialCard();
+        const updated = fsrs.reviewCard(card, grade, now);
+        cardData[currentWord.no] = updated;
+        saveCardData(cardData);
+
+        const today = now.toISOString().slice(0, 10);
+        const history = JSON.parse(localStorage.getItem(REVIEW_HISTORY_KEY) || '{}');
+        history[today] = (history[today] || 0) + 1;
+        localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(history));
+
+        if (grade === 1) queue.push(currentWord.no);
+        gradeButtons.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('recommended'));
+
+        // マコチップ: 問題回答記録（もう一回はノーカウント）
+        if (window.MakoChip && grade !== 1) {
+          var chipReward = MakoChip.recordQuestion();
+          if (chipReward) {
+            showToast('+' + chipReward.chips + ' マコチップ（20問クリア！）', 'chip');
+          }
+          updateChipDisplay();
+        }
+
+        // たまこっち: 学習記録
+        if (window.Tamakocchi && grade !== 1) {
+          Tamakocchi.onStudyQuestion(grade >= 3);
+        }
+
+        // Reset spelling display for next question
+        if (isSpelling) {
+          spellingDisplay.style.borderColor = '';
+          spellingDisplay.style.background = '';
+        }
+
+        currentIdx++;
+        showQuestion();
+      });
+    });
+
+    function showComplete() {
+      quizCard.classList.add('hidden');
+      if (firstTimeGuide) firstTimeGuide.style.display = 'none';
+      sessionComplete.classList.remove('hidden');
+      const total = sessionCorrect + sessionWrong;
+      document.getElementById('final-correct').textContent = sessionCorrect;
+      document.getElementById('final-wrong').textContent = sessionWrong;
+      document.getElementById('final-total').textContent = total;
+      document.getElementById('final-accuracy').textContent = total > 0 ? Math.round(sessionCorrect / total * 100) + '%' : '-';
+      updateStats();
+
+      // Increment session count
+      localStorage.setItem(STUDY_COUNT_KEY, (sessionCount + 1).toString());
+
+      // マコチップ: セッション完了ボーナス
+      if (window.MakoChip) {
+        var rewards = [];
+        var accBonus = MakoChip.checkAccuracyBonus(sessionCorrect, sessionWrong);
+        if (accBonus) rewards.push({ label: accBonus.reason, chips: accBonus.chips });
+        var masteryBonus = MakoChip.checkRangeMastery(rangeId, range.name, range.start, range.end);
+        if (masteryBonus) rewards.push({ label: '範囲制覇「' + masteryBonus.rangeName + '」', chips: masteryBonus.chips });
+
+        if (rewards.length > 0) {
+          var rewardsDiv = document.getElementById('session-rewards');
+          var listDiv = document.getElementById('reward-list');
+          var totalChips = 0;
+          listDiv.innerHTML = '';
+          rewards.forEach(function(r) {
+            totalChips += r.chips;
+            listDiv.innerHTML += '<div class="chip-reward-row"><span>' + r.label + '</span><span class="reward-amount">+' + r.chips + ' Ⓜ</span></div>';
+          });
+          document.getElementById('reward-total').textContent = totalChips;
+          rewardsDiv.style.display = 'block';
+        }
+        updateChipDisplay();
+      }
+
+      // ランキング同期
+      if (window.RankingSync && RankingSync.isConfigured()) {
+        RankingSync.syncToServer();
+      }
+
+      // たまこっちレポート
+      if (isFromTamakocchi && window.Tamakocchi && window.TamakocchiChars && tcStateBefore) {
+        var tcNow = Tamakocchi.getState();
+        var report = document.getElementById('tc-study-report');
+        var ch = Tamakocchi.getCharInfo(tcNow.charId);
+        document.getElementById('tc-report-pet').innerHTML = tcNow.isDead ? TamakocchiChars.renderChar('dead') : TamakocchiChars.renderChar(tcNow.charId);
+        document.getElementById('tc-report-name').textContent = ch ? ch.name : '';
+        var changes = [];
+        var hDiff = tcNow.hunger - tcStateBefore.hunger;
+        if (hDiff > 0) changes.push('おなか +' + hDiff + '  (' + tcNow.hunger + '/' + Tamakocchi.MAX_STAT + ')');
+        else if (hDiff === 0) changes.push('おなか ±0  (' + tcNow.hunger + '/' + Tamakocchi.MAX_STAT + ')');
+        else changes.push('おなか ' + hDiff + '  (' + tcNow.hunger + '/' + Tamakocchi.MAX_STAT + ')');
+        if (tcNow.charId !== tcStateBefore.charId) changes.push('✨ 進化した！→ ' + (ch ? ch.name : ''));
+        var html = '';
+        changes.forEach(function(c) {
+          var cls = c.indexOf('+') !== -1 ? 'up' : (c.indexOf('±') !== -1 ? '' : 'down');
+          html += '<div class="tc-report-line ' + cls + '">' + c + '</div>';
+        });
+        document.getElementById('tc-report-changes').innerHTML = html;
+        report.style.display = 'block';
+      }
+    }
+
+    document.getElementById('study-again-btn').addEventListener('click', () => window.location.reload());
+
+    // マコチップ残高表示
+    function updateChipDisplay() {
+      var el = document.getElementById('chip-amount');
+      if (el && window.MakoChip) el.textContent = MakoChip.getBalance();
+    }
+
+    function showToast(msg, type) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + (type || '');
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Init
+    if (queue.length === 0) {
+      if (firstTimeGuide) firstTimeGuide.style.display = 'none';
+      quizCard.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><h2 style="color:var(--primary);margin-bottom:8px">全部できてるよ！</h2><p>今は復習が必要な単語がありません。</p><p class="text-muted text-sm mt-8">明日以降にまた復習すべき単語が出てくるから、忘れずにアプリを開いてね！</p><div style="margin-top:16px"><a href="index.html" class="btn btn-primary">ホームへ戻る</a> <a href="stats.html" class="btn btn-outline" style="margin-left:8px">統計を見る</a></div></div>';
+    } else {
+      showToast(range.name + '（' + queue.length + '問）スタート！', 'success');
+      showQuestion();
+    }
+
+    // Show grade popup on first ever session
+    if (sessionCount === 0) {
+      setTimeout(() => document.getElementById('grade-popup').classList.add('show'), 1000);
+    }
+
+    updateChipDisplay();
+  })();
+  </script>
+</body>
+</html>
